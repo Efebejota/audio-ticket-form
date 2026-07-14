@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subir audio a ticket</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 480px; margin: 60px auto; padding: 0 20px; }
+  h2 { margin-bottom: 4px; }
+  label { display: block; margin-top: 16px; font-weight: bold; }
+  input[type="text"], input[type="file"] {
+    width: 100%; padding: 8px; margin-top: 6px; box-sizing: border-box;
+    border: 1px solid #ccc; border-radius: 4px;
+  }
+  button {
+    margin-top: 24px; padding: 10px 20px; background: #6b3fa0; color: white;
+    border: none; border-radius: 4px; cursor: pointer; font-size: 15px;
+  }
+  button:disabled { background: #aaa; cursor: not-allowed; }
+  #status { margin-top: 16px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h2>Subir audio de llamada</h2>
+<p>Sube el MP3 asociado a un ticket para generar transcripci&oacute;n y resumen autom&aacute;ticamente.</p>
+
+<form id="audioForm">
+  <label for="ticketId">N&uacute;mero de ticket (Zendesk)</label>
+  <input type="text" id="ticketId" name="ticketId" required placeholder="Ej: 12345">
+
+  <label for="audioFile">Archivo de audio (MP3)</label>
+  <input type="file" id="audioFile" name="file" accept="audio/mpeg,.mp3" required>
+
+  <button type="submit" id="submitBtn">Enviar</button>
+</form>
+
+<div id="status"></div>
+
+<script>
+  const WEBHOOK_URL = "https://hook.eu2.make.com/6lv89uyyc8bo3p9jhn1netlgrvfif1n2";
+
+  document.getElementById("audioForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const ticketId = document.getElementById("ticketId").value.trim();
+    const fileInput = document.getElementById("audioFile");
+    const file = fileInput.files[0];
+    const statusEl = document.getElementById("status");
+    const btn = document.getElementById("submitBtn");
+
+    if (!file) {
+      statusEl.textContent = "Selecciona un archivo MP3.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("ticketId", ticketId);
+    formData.append("fileName", file.name);
+    formData.append("file", file);
+
+    btn.disabled = true;
+    statusEl.textContent = "Enviando...";
+
+    try {
+      const response = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        body: formData
+      });
+
+      if (response.ok) {
+        statusEl.textContent = "Enviado correctamente. Se procesará en breve.";
+        document.getElementById("audioForm").reset();
+      } else {
+        statusEl.textContent = "Error al enviar (" + response.status + "). Inténtalo de nuevo.";
+      }
+    } catch (err) {
+      statusEl.textContent = "Error de red: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
